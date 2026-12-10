@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BLOX HUB — Обби, Башня и Инвентарь</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      overflow: hidden;
+      background: #141b29;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      touch-action: manipulation;
+    }
+
+    canvas {
+      display: block;
+      background: linear-gradient(180deg, #56b4ff 0%, #aee0ff 65%, #d9f2ff 100%);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+      border-radius: 14px;
+    }
+
+    .hud {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      z-index: 10;
+      width: 96%;
+      pointer-events: none;
+    }
+
+    .badge {
+      background: rgba(20, 26, 38, 0.85);
+      color: #fff;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 13px;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+    }
+
+    .menu-btn {
+      background: #ef4444;
+      cursor: pointer;
+    }
+
+    .bag-btn {
+      background: #2563eb;
+      cursor: pointer;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 17, 28, 0.84);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      backdrop-filter: blur(5px);
+      padding: 16px;
+    }
+
+    .panel {
+      background: #ffffff;
+      color: #182030;
+      padding: 22px 20px;
+      border-radius: 20px;
+      text-align: center;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.45);
+    }
+
+    .panel h1, .panel h2 {
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .panel .sub {
+      font-size: 13px;
+      color: #5b6578;
+      margin-bottom: 14px;
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .game-card {
+      border: 3px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px 10px;
+      cursor: pointer;
+      background: #f8fafc;
+      transition: all 0.15s ease;
+    }
+
+    .game-card.active {
+      border-color: #00a2ff;
+      background: #e0f2fe;
+      transform: translateY(-2px);
+    }
+
+    .game-card .icon {
+      font-size: 30px;
+      margin-bottom: 6px;
+    }
+
+    .game-card .title {
+      font-weight: 800;
+      font-size: 14px;
+      margin-bottom: 3px;
+    }
+
+    .game-card .desc {
+      font-size: 11px;
+      color: #475569;
+      line-height: 1.3;
+    }
+
+    .play-btn {
+      width: 100%;
+      padding: 14px 20px;
+      font-size: 18px;
+      font-weight: 900;
+      color: #fff;
+      background: #00b06f;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #007a4d;
+    }
+
+    .play-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #007a4d;
+    }
+
+    .hotbar {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.85);
+      padding: 6px;
+      border-radius: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      z-index: 22;
+    }
+
+    .slot {
+      width: 54px;
+      height: 54px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .slot.active {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.28);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+    }
+
+    .slot .num {
+      position: absolute;
+      top: 2px;
+      left: 5px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #94a3b8;
+    }
+
+    .slot .item-icon {
+      font-size: 20px;
+      line-height: 1.1;
+    }
+
+    .slot .item-name {
+      font-size: 9px;
+      font-weight: 700;
+      margin-top: 2px;
+      max-width: 50px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bag-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .bag-item {
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 6px;
+      background: #f8fafc;
+      cursor: pointer;
+    }
+
+    .bag-item.equipped {
+      border-color: #00a2ff;
+      background: #e0f2fe;
+    }
+
+    .bag-item .b-icon {
+      font-size: 24px;
+    }
+
+    .bag-item .b-title {
+      font-size: 12px;
+      font-weight: 800;
+      margin-top: 3px;
+    }
+
+    .bag-item .b-info {
+      font-size: 10px;
+      color: #64748b;
+    }
+
+    .touch-controls {
+      position: fixed;
+      bottom: 78px;
+      left: 0;
+      right: 0;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 14px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .touch-group {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+      align-items: center;
+    }
+
+    .touch-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      background: rgba(20, 26, 38, 0.78);
+      color: #fff;
+      font-size: 21px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .touch-btn:active {
+      background: rgba(0, 162, 255, 0.9);
+      transform: scale(0.95);
+    }
+
+    .drop-btn {
+      width: auto;
+      padding: 0 15px;
+      border-radius: 27px;
+      background: #00b06f;
+      border-color: #6ee7b7;
+      font-size: 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <button type="button" class="badge menu-btn" id="openMenuBtn">☰ МЕНЮ</button>
+    <button type="button" class="badge bag-btn" id="openBagBtn">🎒 РЮКЗАК</button>
+    <div class="badge" id="stat1">🪙 Монеты: 0</div>
+    <div class="badge" id="stat2">🏆 Этапы: 0</div>
+  </div>
+
+  <div class="overlay" id="mainMenu">
+    <div class="panel">
+      <h1>BLOX HUB</h1>
+      <div class="sub">Выбери режим игры и нажми «ИГРАТЬ»</div>
+
+      <div class="games-grid">
+        <div class="game-card active" data-mode="obby">
+          <div class="icon">🏃‍♂️</div>
+          <div class="title">BLOX OBBY</div>
+          <div class="desc">Прыгай по блокам, используй предметы и дойди до финиша</div>
+        </div>
+        <div class="game-card" data-mode="tower">
+          <div class="icon">🏗️</div>
+          <div class="title">ПОСТРОЙ БАШНЮ</div>
+          <div class="desc">Выбирай материалы, ставь блоки и забирайся наверх игроком</div>
+        </div>
+      </div>
+
+      <button type="button" class="play-btn" id="playBtn">▶ ИГРАТЬ</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="bagModal" style="display: none;">
+    <div class="panel">
+      <h2>🎒 РЮКЗАК ПРЕДМЕТОВ</h2>
+      <div class="sub">Нажми на предмет, чтобы взять его</div>
+      <div class="bag-grid" id="bagGrid"></div>
+      <button type="button" class="play-btn" id="closeBagBtn" style="background: #2563eb; box-shadow: 0 5px 0 #1d4ed8;">ГОТОВО</button>
+    </div>
+  </div>
+
+  <canvas id="game"></canvas>
+
+  <div class="hotbar" id="hotbar"></div>
+
+  <div class="touch-controls" id="touchControls">
+    <div class="touch-group">
+      <button type="button" class="touch-btn" id="btnLeft">◀</button>
+      <button type="button" class="touch-btn" id="btnRight">▶</button>
+    </div>
+    <div class="touch-group">
+      <button type="button" class="touch-btn drop-btn" id="btnDropBlock">🧱 БЛОК</button>
+      <button type="button" class="touch-btn" id="btnJump">▲</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const mainMenu = document.getElementById("mainMenu");
+    const playBtn = document.getElementById("playBtn");
+    const openMenuBtn = document.getElementById("openMenuBtn");
+    const openBagBtn = document.getElementById("openBagBtn");
+    const bagModal = document.getElementById("bagModal");
+    const bagGrid = document.getElementById("bagGrid");
+    const closeBagBtn = document.getElementById("closeBagBtn");
+    const hotbar = document.getElementById("hotbar");
+    const stat1 = document.getElementById("stat1");
+    const stat2 = document.getElementById("stat2");
+    const touchControls = document.getElementById("touchControls");
+    const btnDropBlock = document.getElementById("btnDropBlock");
+
+    let selectedMode = "obby";
+    let activeMode = null;
+
+    function resize() {
+      canvas.width = Math.min(window.innerWidth - 16, 1080);
+      canvas.height = Math.min(window.innerHeight - 16, 620);
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    const ALL_ITEMS = [
+      { id: "hand", icon: "✋", name: "Рука", desc: "Обычный режим", type: "gear" },
+      { id: "spring", icon: "🌀", name: "Пружина", desc: "Высокий прыжок", type: "gear" },
+      { id: "carpet", icon: "🪄", name: "Ковёр", desc: "Парение в воздухе", type: "gear" },
+      { id: "speed", icon: "⚡", name: "Скорость", desc: "Быстрый бег", type: "gear" },
+      { id: "wood", icon: "🪵", name: "Дерево", desc: "Блок дерева", type: "mat" },
+      { id: "brick", icon: "🧱", name: "Кирпич", desc: "Блок кирпича", type: "mat" },
+      { id: "metal", icon: "⚙️", name: "Металл", desc: "Блок металла", type: "mat" },
